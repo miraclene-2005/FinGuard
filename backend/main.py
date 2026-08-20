@@ -2,8 +2,16 @@
 
 from __future__ import annotations
 
+import sys
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+BASE_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BASE_DIR.parent
+for path in (str(PROJECT_ROOT), str(BASE_DIR)):
+    if path not in sys.path:
+        sys.path.insert(0, path)
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,10 +19,19 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from agents.investment_agent import InvestmentAgent
+from database import (
+    check_db_health,
+    get_all_audit_scans,
+    get_all_fraud_alerts,
+    get_all_transactions,
+    save_audit_scan,
+    save_fraud_alert,
+    save_transaction,
+)
 from input_processor import InputProcessor
 from orchestrator import FinGuardOrchestrator
 
-BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR.parent / "frontend"
 
 app = FastAPI(
@@ -33,6 +50,14 @@ app.add_middleware(
 
 orchestrator = FinGuardOrchestrator()
 input_processor = InputProcessor()
+investment_agent = InvestmentAgent()
+
+
+class PlanPayload(BaseModel):
+    risk_tolerance: Optional[str] = Field(default="medium", description="Risk tolerance: low, medium, or high")
+    savings_rate: Optional[float] = Field(default=0.0, description="Monthly savings percentage rate")
+    monthly_income: Optional[float] = Field(default=0.0, description="Monthly income")
+    monthly_expenses: Optional[float] = Field(default=0.0, description="Monthly expenses")
 
 
 class TransactionModel(BaseModel):
@@ -50,6 +75,18 @@ class RiskAssessmentPayload(BaseModel):
     audio_data: Optional[Dict[str, Any]] = Field(default=None, description="Simulated or real audio metadata")
     transaction: Optional[Dict[str, Any]] = Field(default=None, description="Current transaction object")
     recent_transactions: Optional[List[Dict[str, Any]]] = Field(default=[], description="List of recent transactions")
+
+
+class ChatPayload(BaseModel):
+    question: str = Field(description="User's fraud-related question or suspicious text to evaluate")
+    context: Optional[str] = Field(default="", description="Additional context such as channel or recent events")
+
+
+class ReportPayload(BaseModel):
+    scan_result: Dict[str, Any] = Field(description="Full scan result from /api/assess")
+    incident_channel: Optional[str] = Field(default="Message/Call", description="How the fraud attempt arrived")
+    victim_name: Optional[str] = Field(default="[Your Name]", description="Name of the victim/reporter")
+    incident_date: Optional[str] = Field(default="", description="Date of incident")
 
 
 # Pre-configured demo scenarios for testing
@@ -175,7 +212,7 @@ def get_presets():
 @app.post("/api/input-process")
 def process_input_endpoint(payload: RiskAssessmentPayload):
     """Directly test the Input Processor stage."""
-    result = input_processor.process(payload.dict())
+    result = input_processor.process(payload.model_dump())
     return result
 
 
@@ -184,10 +221,153 @@ def process_input_endpoint(payload: RiskAssessmentPayload):
 def assess_risk_endpoint(payload: RiskAssessmentPayload):
     """Main FinGuard assessment endpoint executing the full flowchart pipeline."""
     try:
-        result = orchestrator.assess_risk(payload.dict())
+        result = orchestrator.assess_risk(payload.model_dump())
+        scan_id = f"SCAN-{int(time.time()*1000)}"
+        save_audit_scan(
+            scan_id=scan_id,
+            risk_level=result.get("final_risk_level", "SAFE"),
+            score=result.get("final_score", 0),
+            modalities=result.get("input_summary", {}).get("modalities", []),
+            summary=result.get("explanation", ""),
+            details=result,
+        )
+        tx_data = payload.transaction
+        if tx_data and isinstance(tx_data, dict) and tx_data.get("amount"):
+            tx_id = str(tx_data.get("transaction_id") or f"TX-{int(time.time()*1000)}")
+            try:
+                amt = float(tx_data.get("amount", 0) or 0)
+            except (ValueError, TypeError):
+                amt = 0.0
+            if amt > 0:
+                save_transaction(
+                    transaction_id=tx_id,
+                    account_id=str(tx_data.get("account_id", "ACC-USER-1")),
+                    receiver_id=str(tx_data.get("merchant", "Unknown Merchant")),
+                    amount=amt,
+                    category=str(tx_data.get("category", "general")),
+                    status=result.get("final_risk_level", "NORMAL"),
+                )
+                if result.get("final_score", 0) >= 50:
+                    save_fraud_alert(
+                        account_id=str(tx_data.get("account_id", "ACC-USER-1")),
+                        transaction_id=tx_id,
+                        velocity_score=float(result.get("agent_scores", {}).get("transaction_risk", 0)),
+                        risk_score=float(result.get("final_score", 0)),
+                        risk_level=result.get("final_risk_level", "HIGH"),
+                        reason=str(result.get("explanation", "")),
+                    )
         return JSONResponse(content=result)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Assessment error: {str(e)}")
+
+
+@app.post("/plan")
+@app.post("/api/plan")
+def generate_financial_plan(payload: PlanPayload):
+    """Generate financial asset allocation and safety recommendations from a profile."""
+    try:
+        recommendation = investment_agent.recommend_investment(payload.model_dump())
+        return JSONResponse(content={"status": "success", "recommendation": recommendation})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Planning error: {str(e)}")
+
+
+@app.post("/transaction")
+@app.post("/api/transaction")
+def check_transaction(payload: TransactionModel):
+    """Review a single transaction against financial guardrails and velocity checks."""
+    try:
+        tx_dict = payload.model_dump()
+        evaluation = orchestrator.transaction_agent.evaluate_transaction(tx_dict, [])
+        tx_id = f"TX-{int(time.time()*1000)}"
+        save_transaction(
+            transaction_id=tx_id,
+            account_id=tx_dict.get("account_id", "ACC-USER-1"),
+            receiver_id=tx_dict.get("merchant", "Unknown Merchant"),
+            amount=float(tx_dict.get("amount", 0)),
+            category=tx_dict.get("category", "general"),
+            status=evaluation.get("risk_level", "NORMAL"),
+        )
+        if evaluation.get("score", 0) >= 50:
+            save_fraud_alert(
+                account_id=tx_dict.get("account_id", "ACC-USER-1"),
+                transaction_id=tx_id,
+                velocity_score=evaluation.get("score", 0),
+                risk_score=evaluation.get("score", 0),
+                risk_level=evaluation.get("risk_level", "HIGH"),
+                reason=evaluation.get("summary", ""),
+            )
+        return JSONResponse(content={"status": "success", "evaluation": evaluation})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Transaction check error: {str(e)}")
+
+
+@app.post("/api/chat")
+def chat_endpoint(payload: ChatPayload):
+    """AI fraud guidance chatbot endpoint."""
+    try:
+        reply = orchestrator.generate_chat_response(payload.question, payload.context or "")
+        return JSONResponse(content={"reply": reply, "status": "success"})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Chat error: {str(e)}")
+
+
+@app.post("/api/report")
+def generate_report_endpoint(payload: ReportPayload):
+    """Generate a structured cybercrime incident report from a scan result."""
+    try:
+        result = payload.scan_result
+        risk_level = result.get("final_risk_level", "UNKNOWN")
+        score = result.get("final_score", 0)
+        findings = result.get("all_findings", [])
+        recommendations = result.get("recommendations", [])
+        explanation = result.get("explanation", "")
+        import datetime
+        date_str = payload.incident_date or datetime.datetime.now().strftime("%d %B %Y, %H:%M IST")
+
+        report_text = f"""CYBERCRIME INCIDENT REPORT
+============================================================
+Generated by: FinGuard Multi-Agent Fraud Defense Platform
+Date of Report: {datetime.datetime.now().strftime('%d %B %Y, %H:%M IST')}
+============================================================
+
+REPORTER DETAILS
+----------------
+Name: {payload.victim_name}
+Incident Date: {date_str}
+Channel of Fraud Attempt: {payload.incident_channel}
+
+FRAUD RISK ASSESSMENT SUMMARY
+------------------------------
+Risk Level:  {risk_level}
+Risk Score:  {score} / 100
+AI Analysis: {explanation}
+
+DETECTED THREAT SIGNALS
+-----------------------
+{chr(10).join(f'  • {f}' for f in findings) if findings else '  • No specific signals flagged.'}
+
+RECOMMENDED ACTIONS
+--------------------
+{chr(10).join(f'  {r}' for r in recommendations) if recommendations else '  • Follow standard fraud reporting procedure.'}
+
+REPORTING CHANNELS
+-------------------
+  • National Cyber Crime Helpline: 1930
+  • Online Portal: https://cybercrime.gov.in
+  • RBI Ombudsman: https://rbi.org.in
+  • SEBI Complaint: https://scores.sebi.gov.in
+
+DISCLAIMER
+-----------
+This report was generated automatically by FinGuard AI. It is intended to
+assist with cybercrime reporting and does not constitute legal advice.
+Please consult a legal professional for formal proceedings.
+============================================================"""
+
+        return JSONResponse(content={"report": report_text, "status": "success"})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Report generation error: {str(e)}")
 
 
 @app.get("/api/stats")

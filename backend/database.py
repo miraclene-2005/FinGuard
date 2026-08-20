@@ -27,14 +27,15 @@ def get_sqlite_connection() -> sqlite3.Connection:
 
 def is_mysql_configured() -> bool:
     """Check if MySQL environment variables are provided."""
-    return bool(os.getenv("USE_MYSQL") and os.getenv("USE_MYSQL").lower() in ("1", "true", "yes"))
+    use_mysql = os.getenv("USE_MYSQL") or ""
+    return use_mysql.lower() in ("1", "true", "yes")
 
 
 def get_connection():
     """Get active database connection (MySQL if requested/available, else SQLite)."""
     if is_mysql_configured():
         try:
-            import mysql.connector
+            import mysql.connector  # type: ignore[import-untyped]
             return mysql.connector.connect(
                 host=os.getenv("MYSQL_HOST", "localhost"),
                 port=int(os.getenv("MYSQL_PORT", "3306")),
@@ -119,7 +120,7 @@ def save_transaction(
                 (transaction_id, account_id, receiver_id, amount, transaction_type, category, location, transaction_time, status)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (transaction_id, account_id, receiver_id, float(amount), transaction_type, category, location, tx_time, status),
+                (transaction_id, account_id, receiver_id, amount, transaction_type, category, location, tx_time, status),
             )
         else:
             cursor.execute(
@@ -128,7 +129,7 @@ def save_transaction(
                 (transaction_id, account_id, receiver_id, amount, transaction_type, category, location, transaction_time, status)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
-                (transaction_id, account_id, receiver_id, float(amount), transaction_type, category, location, tx_time, status),
+                (transaction_id, account_id, receiver_id, amount, transaction_type, category, location, tx_time, status),
             )
         conn.commit()
         return {
@@ -187,7 +188,7 @@ def save_fraud_alert(
                 INSERT INTO fraud_alerts (account_id, transaction_id, velocity_score, risk_score, risk_level, reason, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                (account_id, transaction_id, float(velocity_score), float(risk_score), risk_level, reason, created_at),
+                (account_id, transaction_id, velocity_score, risk_score, risk_level, reason, created_at),
             )
         else:
             cursor.execute(
@@ -195,7 +196,7 @@ def save_fraud_alert(
                 INSERT INTO fraud_alerts (account_id, transaction_id, velocity_score, risk_score, risk_level, reason, created_at)
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
                 """,
-                (account_id, transaction_id, float(velocity_score), float(risk_score), risk_level, reason, created_at),
+                (account_id, transaction_id, velocity_score, risk_score, risk_level, reason, created_at),
             )
         conn.commit()
     finally:
@@ -261,7 +262,7 @@ def save_audit_scan(
             INSERT INTO audit_scans (scan_id, risk_level, score, modalities, summary, details_json, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (scan_id, risk_level, int(score), ",".join(modalities), summary, json.dumps(details), created_at),
+            (scan_id, risk_level, score, ",".join(modalities), summary, json.dumps(details), created_at),
         )
         conn.commit()
     finally:

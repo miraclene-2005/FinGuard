@@ -43,6 +43,10 @@ document.addEventListener('DOMContentLoaded', () => {
   initActionButtons();
   initLiveTypingAnalysis();
   initSampleButton();
+  initVoiceAlert();
+  initWhatIfSim();
+  initReportGen();
+  initChatbot();
   renderHistory();
   updateStatBadge();
   initCharts();
@@ -260,30 +264,69 @@ function initAudioRecorder() {
   const recordBtn = $('#record-audio-btn');
   const simulateAudioBtn = $('#simulate-audio-btn');
   const waveform = $('#audio-waveform');
+  let recognition = null;
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   if (recordBtn) {
     recordBtn.addEventListener('click', async () => {
       if (!isRecording) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          mediaRecorder = new MediaRecorder(stream);
-          audioChunks = [];
-          mediaRecorder.ondataavailable = (event) => audioChunks.push(event.data);
-          mediaRecorder.onstop = () => simulateAudioTranscription();
-          mediaRecorder.start();
-          isRecording = true;
-          recordBtn.classList.add('recording');
-          recordBtn.innerHTML = '<span>⏹️</span> Stop Recording';
-          startWaveformAnimation(waveform);
-        } catch (err) {
-          simulateAudioTranscription();
+        isRecording = true;
+        recordBtn.classList.add('recording');
+        recordBtn.innerHTML = '<span>⏹️</span> Listening... (Click to Stop)';
+        startWaveformAnimation(waveform);
+
+        if (SpeechRecognition) {
+          try {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+
+            recognition.onresult = (event) => {
+              let transcript = '';
+              for (let i = event.resultIndex; i < event.results.length; ++i) {
+                transcript += event.results[i][0].transcript;
+              }
+              const callInput = $('#input-call-text');
+              if (callInput && transcript.trim()) {
+                callInput.value = `[Live Voice Transcript]: "${transcript.trim()}"`;
+                updateCharCounts();
+                runLiveAnalysis();
+              }
+            };
+
+            recognition.onerror = (err) => {
+              console.warn('Speech recognition error/fallback:', err);
+            };
+
+            recognition.start();
+          } catch (e) {
+            console.warn('Speech recognition start failed, using audio recorder fallback');
+          }
+        } else {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorder = new MediaRecorder(stream);
+            audioChunks = [];
+            mediaRecorder.ondataavailable = (event) => audioChunks.push(event.data);
+            mediaRecorder.onstop = () => simulateAudioTranscription();
+            mediaRecorder.start();
+          } catch (err) {
+            simulateAudioTranscription();
+          }
         }
       } else {
-        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
         isRecording = false;
         recordBtn.classList.remove('recording');
         recordBtn.innerHTML = '<span>🎙️</span> Record Voice Call';
         stopWaveformAnimation(waveform);
+        if (recognition) {
+          try { recognition.stop(); } catch (e) {}
+        }
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          try { mediaRecorder.stop(); } catch (e) {}
+        }
       }
     });
   }
@@ -756,12 +799,34 @@ function updateDoughnutLegend(critical, high, medium, low) {
   `).join('');
 }
 
-function updateDashboard() {
-  const total = scanHistory.length;
-  const { critical, high, medium, low } = calcRiskCounts();
-  const avgScore = total > 0
+async function updateDashboard() {
+  let total = scanHistory.length;
+  let counts = calcRiskCounts();
+  let critical = counts.critical;
+  let high = counts.high;
+  let medium = counts.medium;
+  let low = counts.low;
+  let avgScore = total > 0
     ? Math.round(scanHistory.reduce((s, h) => s + (h.final_score || 0), 0) / total)
     : 0;
+
+  try {
+    const res = await fetch('/api/stats');
+    if (res.ok) {
+      const stats = await res.json();
+      if (stats.total_scans > 0) {
+        total = stats.total_scans;
+        const rd = stats.risk_distribution || {};
+        critical = rd.CRITICAL || 0;
+        high = rd.HIGH || 0;
+        medium = rd.MEDIUM || 0;
+        low = (rd.LOW || 0) + (rd.SAFE || 0);
+        avgScore = stats.average_risk_score || avgScore;
+      }
+    }
+  } catch (e) {
+    // Fall back to local scanHistory stats
+  }
 
   animateCounter('stat-total-scans', total);
   animateCounter('stat-critical', critical);
@@ -809,8 +874,8 @@ function animateCounter(id, target) {
    AGENT STUDIO LIVE TESTS
    ========================================================================== */
 
-window.testAgent = function(agentNum) {
-  let payload, result, text;
+window.testAgent = async function(agentNum) {
+  let payload, text;
 
   if (agentNum === 1 || agentNum === 2) {
     text = ($(`#agent${agentNum}-test-input`) ? $(`#agent${agentNum}-test-input`).value.trim() : '');
@@ -820,11 +885,25 @@ window.testAgent = function(agentNum) {
       return;
     }
     payload = { message: text, call_text: '' };
-    result = runLocalHeuristicAssessment(payload);
   } else {
     const amount = Number($('#agent3-amount') ? $('#agent3-amount').value : 0);
     const merchant = $('#agent3-merchant') ? $('#agent3-merchant').value.trim() : '';
     payload = { message: '', call_text: '', transaction: { amount, merchant, category: 'general' }, recent_transactions: [] };
+  }
+
+  const resultEl = $(`#agent${agentNum}-result`);
+  if (resultEl) resultEl.innerHTML = `<em>Scanning agent rules...</em>`;
+
+  let result;
+  try {
+    const res = await fetch('/api/assess', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) result = await res.json();
+    else result = runLocalHeuristicAssessment(payload);
+  } catch (e) {
     result = runLocalHeuristicAssessment(payload);
   }
 
@@ -834,7 +913,6 @@ window.testAgent = function(agentNum) {
   const findings = (result.all_findings || []).slice(0, 3);
   const level = score >= 70 ? '🔴 HIGH RISK' : score >= 35 ? '🟡 MEDIUM' : '🟢 LOW RISK';
 
-  const resultEl = $(`#agent${agentNum}-result`);
   if (resultEl) {
     resultEl.innerHTML = `<strong>${level} — Score: ${score}/100</strong><br>${findings.length > 0 ? findings.map(f => `• ${escapeHtml(f)}`).join('<br>') : '• No threat markers detected.'}`;
   }
@@ -1161,6 +1239,244 @@ function exportScanReport() {
   document.body.appendChild(a);
   a.click();
   a.remove();
+}
+
+/* ==========================================================================
+   VOICE ALERTS (TEXT-TO-SPEECH)
+   ========================================================================== */
+
+function initVoiceAlert() {
+  const btn = $('#btn-voice-alert');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      btn.classList.remove('speaking');
+      btn.innerHTML = '<span>🔊</span> Voice Alert';
+    } else {
+      speakVerdict();
+    }
+  });
+}
+
+function speakVerdict() {
+  if (!('speechSynthesis' in window)) return;
+  const btn = $('#btn-voice-alert');
+  if (!currentScanResult) {
+    const u = new SpeechSynthesisUtterance("System ready. Please run a defense scan first.");
+    window.speechSynthesis.speak(u);
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+  const risk = currentScanResult.final_risk_level || 'LOW';
+  const score = currentScanResult.final_score || 0;
+  const recs = (currentScanResult.recommendations || []).slice(0, 2).join('. ');
+
+  const textToSay = `Warning. ${risk} risk detected with score ${score} out of 100. ${recs}`;
+  const utterance = new SpeechSynthesisUtterance(textToSay);
+  utterance.rate = 0.95;
+
+  if (btn) {
+    btn.classList.add('speaking');
+    btn.innerHTML = '<span>⏹️</span> Speaking...';
+  }
+
+  utterance.onend = () => {
+    if (btn) {
+      btn.classList.remove('speaking');
+      btn.innerHTML = '<span>🔊</span> Voice Alert';
+    }
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+/* ==========================================================================
+   WHAT-IF RISK SIMULATOR
+   ========================================================================== */
+
+function initWhatIfSim() {
+  const slider = $('#whatif-amount-slider');
+  const label = $('#whatif-amount-label');
+  const btn = $('#btn-run-whatif');
+
+  if (slider && label) {
+    slider.addEventListener('input', () => {
+      label.textContent = `₹ ${Number(slider.value).toLocaleString()}`;
+    });
+  }
+
+  if (btn) {
+    btn.addEventListener('click', async () => {
+      const amount = Number(slider ? slider.value : 50000);
+      const merchant = $('#input-tx-merchant') ? $('#input-tx-merchant').value.trim() : 'Simulated Gate';
+      const category = $('#input-tx-category') ? $('#input-tx-category').value : 'crypto';
+
+      const payload = {
+        message: $('#input-message') ? $('#input-message').value.trim() : '',
+        call_text: $('#input-call-text') ? $('#input-call-text').value.trim() : '',
+        transaction: { amount, merchant: merchant || 'Simulated Merchant', category },
+        recent_transactions: recentTxData
+      };
+
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span> Simulating Scenario...';
+
+      try {
+        const res = await fetch('/api/assess', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = res.ok ? await res.json() : runLocalHeuristicAssessment(payload);
+        renderAssessmentResults(result);
+      } catch (e) {
+        renderAssessmentResults(runLocalHeuristicAssessment(payload));
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🔄</span> Recalculate Risk Scenario';
+      }
+    });
+  }
+}
+
+/* ==========================================================================
+   CYBERCRIME INCIDENT REPORT GENERATOR
+   ========================================================================== */
+
+function initReportGen() {
+  const btn = $('#btn-generate-report');
+  const outputBox = $('#report-output-box');
+
+  if (!btn) return;
+  btn.addEventListener('click', async () => {
+    if (!currentScanResult) {
+      alert('Please run a defense scan first before generating a report.');
+      return;
+    }
+
+    const victimName = $('#report-victim-name') ? $('#report-victim-name').value.trim() || '[Your Name]' : '[Your Name]';
+    const channel = $('#report-channel-name') ? $('#report-channel-name').value.trim() || 'Suspicious Call/SMS' : 'Suspicious Call/SMS';
+
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳</span> Generating Report...';
+
+    try {
+      const res = await fetch('/api/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scan_result: currentScanResult,
+          victim_name: victimName,
+          incident_channel: channel
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (outputBox) {
+          outputBox.style.display = 'block';
+          outputBox.textContent = data.report;
+        }
+      }
+    } catch (e) {
+      alert('Failed to generate report from server.');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span>📄</span> Generate Formal Cybercrime Report';
+    }
+  });
+}
+
+/* ==========================================================================
+   FLOATING AI CHATBOT WIDGET
+   ========================================================================== */
+
+function initChatbot() {
+  const toggleBtn = $('#chatbot-toggle-btn');
+  const closeBtn = $('#chatbot-close-btn');
+  const windowEl = $('#chatbot-window');
+  const sendBtn = $('#chatbot-send-btn');
+  const inputEl = $('#chatbot-input');
+  const messagesEl = $('#chatbot-messages');
+
+  if (!toggleBtn || !windowEl) return;
+
+  toggleBtn.addEventListener('click', () => {
+    windowEl.classList.toggle('open');
+    if (windowEl.classList.contains('open') && inputEl) {
+      inputEl.focus();
+    }
+  });
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      windowEl.classList.remove('open');
+    });
+  }
+
+  const sendMessage = async () => {
+    if (!inputEl) return;
+    const text = inputEl.value.trim();
+    if (!text) return;
+
+    // Append user message bubble
+    appendChatBubble(text, 'user');
+    inputEl.value = '';
+
+    // Append bot loading bubble
+    const loadingId = 'bot-loading-' + Date.now();
+    appendChatBubble('Scanning multi-agent fraud knowledge...', 'bot', loadingId);
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: text })
+      });
+      let replyText = '';
+      if (res.ok) {
+        const data = await res.json();
+        replyText = data.reply;
+      } else {
+        replyText = "FinGuard AI: I'm currently unable to reach the server. Please try asking again.";
+      }
+      removeChatBubble(loadingId);
+      appendChatBubble(replyText, 'bot');
+    } catch (e) {
+      removeChatBubble(loadingId);
+      appendChatBubble("FinGuard AI: Network error. Please check your connection.", 'bot');
+    }
+  };
+
+  if (sendBtn) sendBtn.addEventListener('click', sendMessage);
+  if (inputEl) {
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+  }
+}
+
+function appendChatBubble(text, sender, id = null) {
+  const container = $('#chatbot-messages');
+  if (!container) return;
+  const bubble = document.createElement('div');
+  bubble.className = `chat-bubble chat-bubble-${sender}`;
+  if (id) bubble.id = id;
+
+  // Simple Markdown bold / bullet formatting
+  let formatted = escapeHtml(text)
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+
+  bubble.innerHTML = formatted;
+  container.appendChild(bubble);
+  container.scrollTop = container.scrollHeight;
+}
+
+function removeChatBubble(id) {
+  const el = $(`#${id}`);
+  if (el) el.remove();
 }
 
 /* ==========================================================================

@@ -31,7 +31,7 @@ _anomaly_model.fit(_TRAINING_DATA)
 def detect_anomaly(transaction_count: int, total_amount: float, average_time_gap: float) -> str:
     """Classify whether the transaction telemetry is an ANOMALY or NORMAL."""
     try:
-        sample = np.array([[float(transaction_count), float(total_amount), float(average_time_gap)]])
+        sample = np.array([[transaction_count, total_amount, average_time_gap]])
         prediction = _anomaly_model.predict(sample)[0]
         return "ANOMALY" if prediction == -1 else "NORMAL"
     except Exception:
@@ -44,7 +44,7 @@ def detect_anomaly(transaction_count: int, total_amount: float, average_time_gap
 def get_anomaly_score(transaction_count: int, total_amount: float, average_time_gap: float) -> float:
     """Return raw decision function score (lower is more anomalous)."""
     try:
-        sample = np.array([[float(transaction_count), float(total_amount), float(average_time_gap)]])
+        sample = np.array([[transaction_count, total_amount, average_time_gap]])
         # Decision function: negative values indicate outliers
         score = _anomaly_model.decision_function(sample)[0]
         # Normalize roughly to 0-1 (higher = more anomalous)

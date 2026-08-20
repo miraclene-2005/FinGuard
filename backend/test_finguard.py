@@ -1,6 +1,13 @@
-"""Automated Test Suite for FinGuard Multi-Agent Fraud Defense System."""
-
 import json
+import sys
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BACKEND_DIR.parent
+for path in (str(PROJECT_ROOT), str(BACKEND_DIR)):
+    if path not in sys.path:
+        sys.path.insert(0, path)
+
 from input_processor import InputProcessor
 from agents.communication_agent import CommunicationAgent
 from agents.manipulation_agent import ManipulationAgent
@@ -105,10 +112,22 @@ def test_orchestrator():
     print("[PASS] FinGuardOrchestrator test passed.")
 
 
+def test_investment_agent():
+    print("Testing InvestmentAgent...")
+    from agents.investment_agent import InvestmentAgent
+    agent = InvestmentAgent()
+    res = agent.recommend_investment({"risk_tolerance": "high", "savings_rate": 30})
+    assert res["bonds"] == 20
+    assert res["stocks"] == 65
+    assert "extra_contribution" in res
+    print("[PASS] InvestmentAgent test passed.")
+
+
 if __name__ == "__main__":
     test_input_processor()
     test_agent_1_communication()
     test_agent_2_manipulation()
     test_agent_3_transaction()
     test_orchestrator()
+    test_investment_agent()
     print("\nALL TESTS PASSED SUCCESSFULLY!")

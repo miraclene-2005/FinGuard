@@ -80,7 +80,8 @@ class TransactionAgent:
         category_flagged = category in {"investment", "crypto", "gambling", "p2p"}
         if merchant_flagged:
             score += 35
-            findings.append(f"High-risk beneficiary/merchant profile detected: '{transaction.get('merchant')}'.")
+            merchant_name = transaction.get("merchant") if transaction else merchant
+            findings.append(f"High-risk beneficiary/merchant profile detected: '{merchant_name}'.")
             anomaly_flags.append("HIGH_RISK_MERCHANT")
         elif category_flagged:
             score += 20

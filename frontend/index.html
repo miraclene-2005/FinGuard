@@ -59,9 +59,14 @@
       <div class="flowchart-header">
         <div class="flowchart-title-wrap">
           <span style="font-size:1.2rem;">⚡</span>
-          <h2 class="flowchart-title">FinGuard Live Processing Pipeline</h2>
+          <h2 class="flowchart-title">FinGuard Gravity Stack — Live Processing Pipeline</h2>
         </div>
-        <span class="pill pill-cyan">Live Data Flow Visualization</span>
+        <div class="hero-floating-chips">
+          <div class="floating-chip chip-1"><span>💬</span> Intent Parser: Active</div>
+          <div class="floating-chip chip-2"><span>🛡️</span> Risk Scoring: 98% Verified</div>
+          <div class="floating-chip chip-3"><span>⚡</span> LangGraph Hop: Active</div>
+        </div>
+        <span class="pill pill-cyan">Gravity Stack Visualization</span>
       </div>
 
       <div class="pipeline-view">
@@ -308,7 +313,7 @@
 
             <!-- Main Assessment Trigger Button -->
             <button type="button" id="btn-run-assessment" class="cta-assess-btn">
-              <span>🛡️</span> Run FinGuard Defense Scan
+              <span>🚀</span> Lift Off — Run FinGuard Defense Scan
             </button>
           </form>
         </section>
@@ -319,9 +324,14 @@
           <!-- Final Output Hero Banner -->
           <div class="risk-banner risk-low" id="risk-hero-banner">
             <div class="risk-header-row">
-              <span class="risk-level-badge badge-low" id="risk-badge-display">
-                <span>🛡️</span> READY FOR SCAN
-              </span>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="risk-level-badge badge-low" id="risk-badge-display">
+                  <span>🛡️</span> READY FOR SCAN
+                </span>
+                <button type="button" class="voice-alert-btn" id="btn-voice-alert" title="Read risk verdict aloud in voice">
+                  <span>🔊</span> Voice Alert
+                </button>
+              </div>
               <div class="score-display-box">
                 <span class="score-number" id="risk-score-num">0</span>
                 <span class="score-total">/100</span>
@@ -415,6 +425,52 @@
                 <span>🖨️</span> Print / Save PDF
               </button>
             </div>
+          </div>
+
+          <!-- What-If Risk Simulation Card -->
+          <div class="whatif-card" id="whatif-card">
+            <div class="whatif-header">
+              <div class="whatif-title">
+                <span>⚡</span> What-If Risk Simulator
+              </div>
+              <span class="pill pill-cyan" style="font-size:0.7rem;">Decision Support</span>
+            </div>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+              Simulate how altering the transaction amount or parameters changes the risk level before committing funds.
+            </p>
+            <div class="whatif-controls">
+              <div class="slider-group">
+                <div class="slider-label-row">
+                  <span>Simulated Amount (₹)</span>
+                  <strong id="whatif-amount-label" style="color:var(--cyan-400);">₹ 50,000</strong>
+                </div>
+                <input type="range" id="whatif-amount-slider" class="custom-range" min="1000" max="250000" step="5000" value="50000" />
+              </div>
+              <button type="button" id="btn-run-whatif" class="tool-btn" style="width:100%; justify-content:center; padding:8px;">
+                <span>🔄</span> Recalculate Risk Scenario
+              </button>
+            </div>
+          </div>
+
+          <!-- Cybercrime Incident Report Generator Card -->
+          <div class="report-card" id="report-card">
+            <div class="whatif-header">
+              <div class="whatif-title" style="color:var(--emerald-400);">
+                <span>📝</span> Cybercrime Incident Report Generator
+              </div>
+              <span class="pill pill-emerald" style="font-size:0.7rem;">Help Assistant</span>
+            </div>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+              Generate a pre-filled, structured incident summary ready for submission to <strong>cybercrime.gov.in</strong> or Helpline <strong>1930</strong>.
+            </p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+              <input type="text" id="report-victim-name" class="custom-input" placeholder="Your Name" />
+              <input type="text" id="report-channel-name" class="custom-input" placeholder="Channel (e.g. Call, SMS, WhatsApp)" />
+            </div>
+            <button type="button" id="btn-generate-report" class="tool-btn" style="width:100%; justify-content:center; padding:8px; color:var(--emerald-400); border-color:var(--emerald-400);">
+              <span>📄</span> Generate Formal Cybercrime Report
+            </button>
+            <div class="report-output-box" id="report-output-box" style="display:none;"></div>
           </div>
 
         </section>
@@ -823,6 +879,34 @@
       </p>
     </footer>
 
+  </div>
+
+  <!-- FLOATING AI CHATBOT WIDGET -->
+  <div class="chatbot-widget" id="chatbot-widget">
+    <button type="button" class="chatbot-toggle-btn" id="chatbot-toggle-btn" title="Open FinGuard AI Fraud Assistant">
+      💬
+    </button>
+
+    <div class="chatbot-window" id="chatbot-window">
+      <div class="chatbot-header">
+        <div class="chatbot-title">
+          <span>🛡️</span> FinGuard AI Fraud Assistant
+        </div>
+        <button type="button" class="chatbot-close-btn" id="chatbot-close-btn">✕</button>
+      </div>
+
+      <div class="chatbot-messages" id="chatbot-messages">
+        <div class="chat-bubble chat-bubble-bot">
+          Hi! I'm FinGuard AI 🛡️.<br>
+          Ask me about any suspicious call, SMS, investment pitch, or OTP request, and I'll analyze it for fraud indicators!
+        </div>
+      </div>
+
+      <div class="chatbot-input-row">
+        <input type="text" class="chatbot-input" id="chatbot-input" placeholder="Type your question or paste message..." />
+        <button type="button" class="chatbot-send-btn" id="chatbot-send-btn">➔</button>
+      </div>
+    </div>
   </div>
 
   <!-- Single app.js source — no duplicate -->

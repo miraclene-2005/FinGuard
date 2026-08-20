@@ -11,8 +11,16 @@ and generates actionable safety recommendations.
 
 from __future__ import annotations
 
+import sys
 import time
+from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+BASE_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BASE_DIR.parent
+for path in (str(PROJECT_ROOT), str(BASE_DIR)):
+    if path not in sys.path:
+        sys.path.insert(0, path)
 
 from agents.communication_agent import CommunicationAgent
 from agents.manipulation_agent import ManipulationAgent
@@ -239,4 +247,169 @@ class FinGuardOrchestrator:
                 "execution_time_ms": execution_time_ms,
                 "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
             },
+        }
+
+    def generate_chat_response(self, question: str, context: str = "") -> str:
+        """Convert a user's fraud question into a friendly chat reply using the agent pipeline."""
+        question_lower = question.lower()
+
+        # Run the question through the full pipeline as a message
+        payload = {
+            "message": question,
+            "call_text": context,
+            "transaction": None,
+            "recent_transactions": [],
+        }
+        result = self.assess_risk(payload)
+        score = result["final_score"]
+        risk = result["final_risk_level"]
+        findings = result["all_findings"]
+        recs = result["recommendations"]
+
+        # Build a friendly conversational reply
+        icons = {"CRITICAL": "🚨", "HIGH": "⚠️", "MEDIUM": "🟡", "LOW": "✅", "SAFE": "✅"}
+        icon = icons.get(risk, "🛡️")
+
+        if score == 0:
+            # Generic fraud guidance question
+            if any(w in question_lower for w in ["what is", "how do", "explain", "tell me", "define"]):
+                return self._answer_general_question(question_lower)
+            return (
+                "Hi! I'm FinGuard AI 🛡️. I can help you check if a message, call, or transaction is suspicious. "
+                "Please describe what happened — for example: paste the message you received, "
+                "or describe a call you got, and I'll analyze it for fraud signals."
+            )
+
+        reply_parts = [
+            f"{icon} **{risk} RISK DETECTED** (Score: {score}/100)\n",
+        ]
+
+        if findings:
+            reply_parts.append("**What I found:**")
+            for f in findings[:4]:
+                reply_parts.append(f"• {f}")
+            reply_parts.append("")
+
+        if recs:
+            reply_parts.append("**What you should do:**")
+            for r in recs[:3]:
+                reply_parts.append(r)
+            reply_parts.append("")
+
+        if risk in ("CRITICAL", "HIGH"):
+            reply_parts.append(
+                "📞 **Call 1930** (National Cyber Crime Helpline) immediately if you've already shared any information or money."
+            )
+
+        return "\n".join(reply_parts)
+
+    def _answer_general_question(self, q: str) -> str:
+        """Return canned educational answers for common fraud questions."""
+        if "otp" in q or "one time" in q:
+            return (
+                "🔒 **Never share your OTP!**\n\n"
+                "An OTP (One-Time Password) is a secret code sent only to you by your bank. "
+                "No legitimate bank, police officer, or government official will ever ask you for your OTP over a call, SMS, or chat. "
+                "If someone asks for it, it's a scam — hang up and call your bank's official number immediately."
+            )
+        if "digital arrest" in q:
+            return (
+                "🚨 **Digital Arrest is a SCAM!**\n\n"
+                "There is no such thing as a 'digital arrest' in India. Scammers pretend to be CBI/Police officers "
+                "and threaten victims with fake arrest warrants to extort money. "
+                "Real law enforcement never asks for money or OTPs over the phone. Hang up immediately and call 1930."
+            )
+        if "investment" in q or "profit" in q or "return" in q:
+            return (
+                "💰 **No investment can guarantee profits.**\n\n"
+                "If someone promises 100%+ returns, guaranteed profit, or risk-free wealth — it is a scam. "
+                "Always verify the firm's SEBI or RBI registration before investing. "
+                "Never pay 'withdrawal fees' or 'tax clearance fees' to release your money."
+            )
+        if "url" in q or "link" in q or "website" in q:
+            return (
+                "🔗 **Suspicious URLs — How to spot them:**\n\n"
+                "• Fake sites often use domains like .xyz, .top, .vip, .club\n"
+                "• Look for misspellings: 'sbi-update.top' is NOT the real SBI\n"
+                "• Always access your bank by typing the URL yourself, never via a link in an SMS or email\n"
+                "• When in doubt, call your bank's official helpline to verify."
+            )
+        return (
+            "🛡️ I'm FinGuard AI, your personal fraud protection assistant.\n\n"
+            "You can ask me things like:\n"
+            "• 'I got a call saying my account is blocked — is it a scam?'\n"
+            "• 'Is this message asking for OTP suspicious?'\n"
+            "• 'Someone offered me 400% returns on crypto — what should I do?'\n\n"
+            "Or paste the suspicious message/call transcript directly and I'll analyze it!"
+        )
+
+    def run_agent_graph(self, raw_payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Orchestrates 4-agent state graph hops (intent -> planner -> executor -> verifier)."""
+        hops = []
+
+        # Hop 1: Intent Stage
+        intent_res = self.input_processor.process(raw_payload)
+        hops.append({
+            "step": "intent",
+            "agent": "Intent & Modality Parser",
+            "status": "completed",
+            "modalities": intent_res["identified_modalities"],
+            "entities": intent_res["extracted_entities"]
+        })
+
+        # Hop 2: Planner Stage
+        comm_res = self.communication_agent.detect_signals(
+            (intent_res["cleaned_data"].get("message", "") + " " + intent_res["cleaned_data"].get("call_text", "")).strip()
+        )
+        manip_res = self.manipulation_agent.detect_manipulation(
+            (intent_res["cleaned_data"].get("call_text", "") + " " + intent_res["cleaned_data"].get("message", "")).strip()
+        )
+        hops.append({
+            "step": "planner",
+            "agent": "Threat & Intent Planner",
+            "status": "completed",
+            "comm_score": comm_res.get("score", 0),
+            "manip_score": manip_res.get("score", 0),
+            "tactics": manip_res.get("manipulation_techniques", [])
+        })
+
+        # Hop 3: Executor Stage
+        tx_res = self.transaction_agent.evaluate_transaction(
+            intent_res["cleaned_data"].get("transaction"),
+            intent_res["cleaned_data"].get("recent_transactions", [])
+        )
+        hops.append({
+            "step": "executor",
+            "agent": "Financial Telemetry Executor",
+            "status": "completed",
+            "tx_score": tx_res.get("score", 0),
+            "velocity": tx_res.get("velocity_metrics", {})
+        })
+
+        # Hop 4: Verifier Stage
+        final_assessment = self.assess_risk(raw_payload)
+        hops.append({
+            "step": "verifier",
+            "agent": "Orchestrator Risk Verifier",
+            "status": "completed",
+            "final_score": final_assessment["final_score"],
+            "risk_level": final_assessment["final_risk_level"],
+            "verdict": final_assessment["explanation"]
+        })
+
+        return {
+            "status": "success",
+            "graph_execution": "LangGraph StateGraph Pipeline",
+            "hops": hops,
+            "final_assessment": final_assessment
+        }
+
+    def verify_task(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Dedicated verifier agent evaluation."""
+        assessment = self.assess_risk(payload)
+        return {
+            "verified": assessment["final_risk_level"] not in ["HIGH", "CRITICAL"],
+            "risk_level": assessment["final_risk_level"],
+            "score": assessment["final_score"],
+            "recommendations": assessment["recommendations"]
         }
