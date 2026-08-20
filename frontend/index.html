@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinGuard — Multi-Agent Financial Fraud Defense System</title>
+  <meta name="description" content="AI-Powered Financial Fraud Detection System with Multi-Modal Input Processing, Specialist Threat Agents, and Explainable Orchestration." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <!-- Single CSS source — no duplicate -->
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Chart.js for interactive visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <div class="app-wrapper">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="navbar">
+      <div class="brand-group">
+        <div class="brand-icon">🛡️</div>
+        <div class="brand-text">
+          <h1>FINGUARD</h1>
+          <p>Multi-Agent Fraud Defense Platform</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Main Navigation">
+        <button class="nav-tab-btn active" data-view="console" id="nav-console">
+          <span>🛡️</span> Defense Console
+        </button>
+        <button class="nav-tab-btn" data-view="dashboard" id="nav-dashboard">
+          <span>📊</span> Live Dashboard
+        </button>
+        <button class="nav-tab-btn" data-view="architecture" id="nav-architecture">
+          <span>🗺️</span> Flowchart Map
+        </button>
+        <button class="nav-tab-btn" data-view="agents" id="nav-agents">
+          <span>🤖</span> Agent Studio
+        </button>
+        <button class="nav-tab-btn" data-view="guide" id="nav-guide">
+          <span>📋</span> Safety Guide
+        </button>
+        <button class="nav-tab-btn" data-view="history" id="nav-history">
+          <span>📜</span> Audit History (<span id="history-count-badge">0</span>)
+        </button>
+      </nav>
+
+      <div class="status-badge-live">
+        <div class="status-pulse"></div>
+        <span>SYSTEM ARMED &amp; ACTIVE</span>
+      </div>
+    </header>
+
+    <!-- LIVE ANIMATED PIPELINE VISUALIZER -->
+    <section class="flowchart-container" aria-label="System Architecture Flowchart">
+      <div class="flowchart-header">
+        <div class="flowchart-title-wrap">
+          <span style="font-size:1.2rem;">⚡</span>
+          <h2 class="flowchart-title">FinGuard Live Processing Pipeline</h2>
+        </div>
+        <span class="pill pill-cyan">Live Data Flow Visualization</span>
+      </div>
+
+      <div class="pipeline-view">
+        <!-- Node 1: User Input -->
+        <div class="pipeline-node" id="node-user">
+          <span class="pipeline-node-icon">👤</span>
+          <div class="pipeline-node-name">USER</div>
+          <div class="pipeline-node-sub" id="pipeline-source-sub">1. Msg / 2. Call / 3. Tx</div>
+        </div>
+
+        <div class="pipeline-arrow">➔</div>
+
+        <!-- Node 2: Input Processor -->
+        <div class="pipeline-node" id="node-input-proc">
+          <span class="pipeline-node-icon">⚙️</span>
+          <div class="pipeline-node-name">INPUT PROCESSOR</div>
+          <div class="pipeline-node-sub">Type – Validate / Clean</div>
+        </div>
+
+        <div class="pipeline-arrow">➔</div>
+
+        <!-- Node 3: 3 Specialist Agents -->
+        <div class="agent-node-stack">
+          <div class="agent-mini-card agent-1" id="mini-agent-1">
+            <span class="agent-mini-icon">🤖</span>
+            <div class="agent-mini-text">
+              <h5>1. COMMUNICATION INTEL</h5>
+              <p>OTP • Urgency • Impersonation</p>
+            </div>
+          </div>
+          <div class="agent-mini-card agent-2" id="mini-agent-2">
+            <span class="agent-mini-icon">🤖</span>
+            <div class="agent-mini-text">
+              <h5>2. MANIPULATION &amp; INTENT</h5>
+              <p>Fear • Pressure • Greed</p>
+            </div>
+          </div>
+          <div class="agent-mini-card agent-3" id="mini-agent-3">
+            <span class="agent-mini-icon">🤖</span>
+            <div class="agent-mini-text">
+              <h5>3. TRANSACTION RISK</h5>
+              <p>Velocity • Repetition • Anomaly</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pipeline-arrow">➔</div>
+
+        <!-- Node 4: Score + Findings -->
+        <div class="pipeline-node" id="node-score-findings">
+          <span class="pipeline-node-icon">🔍</span>
+          <div class="pipeline-node-name">SCORE + FINDINGS</div>
+          <div class="pipeline-node-sub">Vector Aggregation</div>
+        </div>
+
+        <div class="pipeline-arrow">➔</div>
+
+        <!-- Node 5: Orchestrator Agent -->
+        <div class="pipeline-node" id="node-orchestrator">
+          <span class="pipeline-node-icon">🧠</span>
+          <div class="pipeline-node-name">ORCHESTRATOR</div>
+          <div class="pipeline-node-sub">Risk Scoring &amp; Recommendations</div>
+        </div>
+
+        <div class="pipeline-arrow">➔</div>
+
+        <!-- Node 6: Final Output (was missing — fixed) -->
+        <div class="pipeline-node" id="node-final-output">
+          <span class="pipeline-node-icon">✅</span>
+          <div class="pipeline-node-name">FINAL OUTPUT</div>
+          <div class="pipeline-node-sub">Verdict &amp; Action Plan</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 1: MAIN DEFENSE CONSOLE
+         ==================================================================== -->
+    <main class="view-section active-view" id="view-console">
+      <div class="workspace-grid">
+
+        <!-- LEFT COLUMN: INPUT STUDIO -->
+        <section class="panel-card" aria-label="Input Configuration Panel">
+          <div class="panel-header">
+            <h3 class="panel-title">
+              <span>📥</span> Multi-Modal Input Studio
+            </h3>
+            <span class="privacy-badge">● STAYS IN BROWSER</span>
+          </div>
+
+          <!-- Live Risk Preview Bar -->
+          <div class="live-preview-bar" id="live-preview-bar">
+            <div class="live-preview-label">Live Risk Estimate</div>
+            <div class="live-preview-track">
+              <div class="live-preview-fill" id="live-preview-fill" style="width:0%"></div>
+            </div>
+            <div class="live-preview-score" id="live-preview-score">—</div>
+          </div>
+
+          <!-- Scenario Preset Picker -->
+          <div class="preset-section">
+            <div class="preset-header">
+              <span>⚡ Load Attack Scenario / Safe Demo Preset:</span>
+            </div>
+            <select id="preset-scenario-select" class="preset-select">
+              <option value="">-- Choose a realistic scenario preset --</option>
+              <option value="digital_arrest_call">📞 Digital Arrest / Fake Police Coercion Call (Fear + Deposit)</option>
+              <option value="crypto_vip_pitch">💬 Crypto VIP Guaranteed Yield Pitch (Greed + Fake URL)</option>
+              <option value="rapid_drain_burst">💳 Rapid Account Drain Velocity Attack (5 tx in 5 mins)</option>
+              <option value="otp_phishing_sms">🔒 Urgent Bank KYC &amp; OTP Harvest SMS</option>
+              <option value="safe_legitimate_payment">✅ Legitimate Electricity Bill Payment (Safe)</option>
+            </select>
+          </div>
+
+          <!-- Modality Channel Selector -->
+          <div class="modality-tabs" role="tablist">
+            <button class="modality-btn active" data-modality="message" role="tab">
+              <span>💬</span> 1. Msg Investment
+            </button>
+            <button class="modality-btn" data-modality="call_audio" role="tab">
+              <span>📞</span> 2. Call / Audio
+            </button>
+            <button class="modality-btn" data-modality="transaction" role="tab">
+              <span>💳</span> 3. Transaction
+            </button>
+            <button class="modality-btn" data-modality="multivector" role="tab">
+              <span>🌐</span> Multi-Vector
+            </button>
+          </div>
+
+          <!-- Form Inputs -->
+          <form id="finguard-input-form" onsubmit="event.preventDefault();">
+
+            <!-- Channel 1: Message / Investment Pitch -->
+            <div class="modality-input-block" data-for="message">
+              <div class="input-group">
+                <div class="input-label-row">
+                  <label class="input-label" for="input-message">
+                    <span>💬</span> Suspicious Message / Investment Pitch:
+                  </label>
+                  <span class="char-counter" id="msg-char-count">0 chars</span>
+                </div>
+                <textarea id="input-message" class="custom-textarea" placeholder="Paste SMS, WhatsApp message, Telegram pitch, or investment DM here..."></textarea>
+              </div>
+
+              <!-- Investment channel sub-tabs (from Agent 1) -->
+              <div class="channel-tabs" role="tablist" aria-label="Evidence channel">
+                <button type="button" class="channel-tab active" data-channel="message">▰ Message</button>
+                <button type="button" class="channel-tab" data-channel="email">✉ Email</button>
+                <button type="button" class="channel-tab" data-channel="website">⌁ Website</button>
+                <button type="button" class="channel-tab" data-channel="app">▦ App</button>
+              </div>
+              <button type="button" class="sample-link" id="sampleBtn">Load sample scenario ↗</button>
+            </div>
+
+            <!-- Channel 2: Call Text / Voice Audio -->
+            <div class="modality-input-block" data-for="call_audio" style="display:none;">
+              <div class="input-group">
+                <div class="audio-recorder-box">
+                  <div class="audio-controls-row">
+                    <button type="button" id="record-audio-btn" class="record-btn">
+                      <span>🎙️</span> Record Voice Call
+                    </button>
+                    <button type="button" id="simulate-audio-btn" class="tool-btn" style="flex:none; padding:8px 16px;">
+                      <span>🔊</span> Simulate Call Audio
+                    </button>
+                  </div>
+                  <div class="audio-waveform" id="audio-waveform">
+                    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+                    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+                    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+                    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+                  </div>
+                </div>
+
+                <div class="input-label-row">
+                  <label class="input-label" for="input-call-text">
+                    <span>📞</span> Call Transcript / Transcribed Voice Audio:
+                  </label>
+                  <span class="char-counter" id="call-char-count">0 chars</span>
+                </div>
+                <textarea id="input-call-text" class="custom-textarea" placeholder="Paste phone call transcript, voice note transcript, or simulated caller dialogue here..."></textarea>
+              </div>
+            </div>
+
+            <!-- Channel 3: Transaction Telemetry -->
+            <div class="modality-input-block" data-for="transaction" style="display:none;">
+              <div class="input-group">
+                <label class="input-label">
+                  <span>💳</span> Transaction Parameters:
+                </label>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:8px;">
+                  <div>
+                    <span style="font-size:0.75rem; color:var(--text-dim);">Amount (₹ INR)</span>
+                    <input type="number" id="input-tx-amount" class="custom-input" placeholder="e.g. 50000" />
+                  </div>
+                  <div>
+                    <span style="font-size:0.75rem; color:var(--text-dim);">Category</span>
+                    <select id="input-tx-category" class="custom-input" style="cursor:pointer;">
+                      <option value="general">General Transfer</option>
+                      <option value="investment">Investment / Wealth</option>
+                      <option value="crypto">Crypto / P2P Exchange</option>
+                      <option value="p2p">Peer-to-Peer Wallet</option>
+                      <option value="utilities">Utilities &amp; Bills</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style="margin-top:12px;">
+                  <span style="font-size:0.75rem; color:var(--text-dim);">Beneficiary / Merchant Name</span>
+                  <input type="text" id="input-tx-merchant" class="custom-input" placeholder="e.g. Unknown P2P Gateway / Fast Crypto Portal" />
+                </div>
+
+                <!-- Recent Transactions History -->
+                <div style="margin-top:18px;">
+                  <div class="input-label-row">
+                    <span class="input-label" style="font-size:0.8rem;">
+                      <span>⚡</span> Recent Transactions Window (Velocity &amp; Repetition Analyzer):
+                    </span>
+                  </div>
+                  <div class="tx-table-container">
+                    <table class="tx-table">
+                      <thead>
+                        <tr>
+                          <th>Amount</th>
+                          <th>Merchant</th>
+                          <th>Category</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody id="recent-tx-tbody">
+                        <tr>
+                          <td colspan="4" style="text-align:center; color:var(--text-dim); padding:12px;">No historical transactions in window.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <button type="button" id="add-tx-row-btn" class="add-tx-row-btn">
+                    + Add Transaction to 5-Min Velocity Window
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Main Assessment Trigger Button -->
+            <button type="button" id="btn-run-assessment" class="cta-assess-btn">
+              <span>🛡️</span> Run FinGuard Defense Scan
+            </button>
+          </form>
+        </section>
+
+        <!-- RIGHT COLUMN: RESULTS & ORCHESTRATOR PANEL -->
+        <section class="results-panel" aria-label="Assessment Intelligence Results">
+
+          <!-- Final Output Hero Banner -->
+          <div class="risk-banner risk-low" id="risk-hero-banner">
+            <div class="risk-header-row">
+              <span class="risk-level-badge badge-low" id="risk-badge-display">
+                <span>🛡️</span> READY FOR SCAN
+              </span>
+              <div class="score-display-box">
+                <span class="score-number" id="risk-score-num">0</span>
+                <span class="score-total">/100</span>
+              </div>
+            </div>
+
+            <!-- Risk Progress Meter -->
+            <div class="risk-meter-bar">
+              <div class="risk-meter-fill fill-low" id="risk-meter-fill" style="width: 5%;"></div>
+            </div>
+
+            <!-- Specialist Agent Sub-Scores with progress rings -->
+            <div class="agent-score-grid">
+              <div class="agent-score-pill">
+                <div class="ring-wrap">
+                  <svg class="ring-svg" viewBox="0 0 40 40">
+                    <circle class="ring-bg" cx="20" cy="20" r="15"/>
+                    <circle class="ring-fill ring-emerald" id="ring-1" cx="20" cy="20" r="15" stroke-dasharray="0 94.25"/>
+                  </svg>
+                </div>
+                <div class="agent-pill-name">1. Comm Intel</div>
+                <div class="agent-pill-score" id="score-agent-1">0/100</div>
+              </div>
+              <div class="agent-score-pill">
+                <div class="ring-wrap">
+                  <svg class="ring-svg" viewBox="0 0 40 40">
+                    <circle class="ring-bg" cx="20" cy="20" r="15"/>
+                    <circle class="ring-fill ring-amber" id="ring-2" cx="20" cy="20" r="15" stroke-dasharray="0 94.25"/>
+                  </svg>
+                </div>
+                <div class="agent-pill-name">2. Manipulation</div>
+                <div class="agent-pill-score" id="score-agent-2">0/100</div>
+              </div>
+              <div class="agent-score-pill">
+                <div class="ring-wrap">
+                  <svg class="ring-svg" viewBox="0 0 40 40">
+                    <circle class="ring-bg" cx="20" cy="20" r="15"/>
+                    <circle class="ring-fill ring-indigo" id="ring-3" cx="20" cy="20" r="15" stroke-dasharray="0 94.25"/>
+                  </svg>
+                </div>
+                <div class="agent-pill-name">3. Tx Risk</div>
+                <div class="agent-pill-score" id="score-agent-3">0/100</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Radar Chart: Agent Scores Visualization -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <span class="section-label"><span>📡</span> Agent Score Radar</span>
+            </div>
+            <div class="chart-container-sm">
+              <canvas id="radarChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Orchestrator Decision & Explainability -->
+          <div class="decision-card">
+            <div class="section-label">
+              <span>🧠</span> Orchestrator Decision &amp; Explanation
+            </div>
+            <p class="explanation-text" id="orchestrator-explanation-text">
+              Select a demo preset or enter your communication / transaction data on the left, then click <strong>Run FinGuard Defense Scan</strong> to evaluate potential fraud threats.
+            </p>
+
+            <div class="section-label">
+              <span>🔍</span> Detected Threat Findings &amp; Evidence
+            </div>
+            <ul class="findings-list" id="findings-container">
+              <li class="finding-item safe-item">
+                <span>ℹ️</span>
+                <span>Awaiting scan input. Ready to cross-reference multi-agent vectors.</span>
+              </li>
+            </ul>
+
+            <div class="recommendations-box">
+              <div class="recommendations-title">
+                <span>🛡️</span> Recommended Action Plan:
+              </div>
+              <ul class="recommendations-list" id="recommendations-container">
+                <li class="rec-item">Follow verified banking channels and never share OTPs or passwords.</li>
+              </ul>
+            </div>
+
+            <!-- Export Toolbar -->
+            <div class="actions-toolbar">
+              <button type="button" class="tool-btn" id="btn-export-json">
+                <span>💾</span> Export JSON Report
+              </button>
+              <button type="button" class="tool-btn" id="btn-print-report">
+                <span>🖨️</span> Print / Save PDF
+              </button>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+    <!-- ====================================================================
+         VIEW 2: LIVE STATS DASHBOARD
+         ==================================================================== -->
+    <section class="view-section" id="view-dashboard">
+      <div class="dashboard-grid">
+
+        <!-- Stat Cards Row -->
+        <div class="stat-cards-row">
+          <div class="stat-card stat-blue">
+            <div class="stat-icon">🛡️</div>
+            <div class="stat-value" id="stat-total-scans">0</div>
+            <div class="stat-label">Total Scans</div>
+          </div>
+          <div class="stat-card stat-red">
+            <div class="stat-icon">🚨</div>
+            <div class="stat-value" id="stat-critical">0</div>
+            <div class="stat-label">Critical Threats</div>
+          </div>
+          <div class="stat-card stat-amber">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-value" id="stat-high">0</div>
+            <div class="stat-label">High Risk</div>
+          </div>
+          <div class="stat-card stat-green">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value" id="stat-safe">0</div>
+            <div class="stat-label">Safe Transactions</div>
+          </div>
+          <div class="stat-card stat-purple">
+            <div class="stat-icon">⚡</div>
+            <div class="stat-value" id="stat-avg-score">—</div>
+            <div class="stat-label">Avg Risk Score</div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-row">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3 class="panel-title"><span>📈</span> Risk Score Trend</h3>
+            </div>
+            <div class="chart-container-lg">
+              <canvas id="trendChart"></canvas>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3 class="panel-title"><span>🍩</span> Threat Distribution</h3>
+            </div>
+            <div class="chart-container-lg">
+              <canvas id="doughnutChart"></canvas>
+            </div>
+            <div id="doughnut-legend" class="chart-legend"></div>
+          </div>
+        </div>
+
+        <!-- Threat Signals Breakdown -->
+        <div class="panel-card signals-breakdown">
+          <div class="panel-header">
+            <h3 class="panel-title"><span>🔬</span> Fraud Signal Patterns Detected</h3>
+          </div>
+          <div class="signals-grid" id="signals-grid">
+            <div class="signal-item">
+              <div class="signal-name">OTP Harvest Attempts</div>
+              <div class="signal-bar-wrap"><div class="signal-bar-fill" style="width:72%; background:var(--rose-400);"></div></div>
+              <div class="signal-count">72%</div>
+            </div>
+            <div class="signal-item">
+              <div class="signal-name">Fear &amp; Intimidation</div>
+              <div class="signal-bar-wrap"><div class="signal-bar-fill" style="width:58%; background:var(--amber-400);"></div></div>
+              <div class="signal-count">58%</div>
+            </div>
+            <div class="signal-item">
+              <div class="signal-name">Guaranteed Returns</div>
+              <div class="signal-bar-wrap"><div class="signal-bar-fill" style="width:65%; background:var(--indigo-400);"></div></div>
+              <div class="signal-count">65%</div>
+            </div>
+            <div class="signal-item">
+              <div class="signal-name">Velocity Burst (5-min)</div>
+              <div class="signal-bar-wrap"><div class="signal-bar-fill" style="width:44%; background:var(--cyan-400);"></div></div>
+              <div class="signal-count">44%</div>
+            </div>
+            <div class="signal-item">
+              <div class="signal-name">Impersonation (SEBI/RBI)</div>
+              <div class="signal-bar-wrap"><div class="signal-bar-fill" style="width:39%; background:var(--emerald-400);"></div></div>
+              <div class="signal-count">39%</div>
+            </div>
+            <div class="signal-item">
+              <div class="signal-name">Secrecy / Isolation Demand</div>
+              <div class="signal-bar-wrap"><div class="signal-bar-fill" style="width:31%; background:var(--rose-400);"></div></div>
+              <div class="signal-count">31%</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 3: ARCHITECTURE MAP (THE FLOWCHART EXPLAINED)
+         ==================================================================== -->
+    <section class="view-section" id="view-architecture">
+      <div class="panel-card">
+        <h2 style="font-family:var(--font-display); font-size:1.6rem; margin-bottom:8px;">
+          🗺️ FinGuard Architecture &amp; Flowchart Breakdown
+        </h2>
+        <p style="color:var(--text-muted); font-size:0.95rem; margin-bottom:24px;">
+          The system implements a layered multi-agent defense model that ingests multi-modal user data, cleans and standardizes signals, executes parallel specialist threat agents, aggregates findings, and synthesizes an explainable final verdict through the Orchestrator.
+        </p>
+
+        <div class="arch-card-grid">
+          <div class="arch-detail-card">
+            <div class="arch-icon-wrap" style="background:rgba(56,189,248,0.15); color:var(--cyan-400);">👤</div>
+            <h3 style="margin-bottom:8px; font-size:1.1rem;">1. User Input Channels</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5;">
+              Ingests 3 primary modalities:
+              <br/>• <strong>Msg / Investment:</strong> SMS, WhatsApp, Telegram, investment pitches.
+              <br/>• <strong>Call Text / Audio:</strong> Voice recordings, live microphone transcripts.
+              <br/>• <strong>Transaction Data:</strong> Amounts, merchants, categories, and rolling historical telemetry.
+            </p>
+          </div>
+
+          <div class="arch-detail-card">
+            <div class="arch-icon-wrap" style="background:rgba(99,102,241,0.15); color:var(--indigo-400);">⚙️</div>
+            <h3 style="margin-bottom:8px; font-size:1.1rem;">2. Input Processor</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5;">
+              Identifies active modalities, sanitizes text (removes malicious tags, strips formatting noise), extracts URLs and phone entities, normalizes timestamps, and routes structured payloads to downstream agents.
+            </p>
+          </div>
+
+          <div class="arch-detail-card">
+            <div class="arch-icon-wrap" style="background:rgba(16,185,129,0.15); color:var(--emerald-400);">🤖</div>
+            <h3 style="margin-bottom:8px; font-size:1.1rem;">3. Specialist Agents Layer</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5;">
+              Three parallel specialist engines:
+              <br/>• <strong>1. Communication Intelligence:</strong> OTP harvesting, urgency, authority impersonation.
+              <br/>• <strong>2. Manipulation &amp; Intent:</strong> Fear, pressure, greed, and attacker goal classification.
+              <br/>• <strong>3. Transaction Risk:</strong> Velocity bursts, repetitive drain patterns, anomalies.
+            </p>
+          </div>
+
+          <div class="arch-detail-card">
+            <div class="arch-icon-wrap" style="background:rgba(245,158,11,0.15); color:var(--amber-400);">🔍</div>
+            <h3 style="margin-bottom:8px; font-size:1.1rem;">4. Score + Findings Layer</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5;">
+              Collects individual agent metrics, evidence snippets, and sub-scores. Cross-correlates multi-vector compound threats (e.g. coercive call + rapid fund transfer = high threat synergy).
+            </p>
+          </div>
+
+          <div class="arch-detail-card">
+            <div class="arch-icon-wrap" style="background:rgba(244,63,94,0.15); color:var(--rose-400);">🧠</div>
+            <h3 style="margin-bottom:8px; font-size:1.1rem;">5. Orchestrator Agent</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5;">
+              Central reasoning brain that calculates composite risk scores, determines the Final Risk Level (<code>CRITICAL</code>, <code>HIGH</code>, <code>MEDIUM</code>, <code>LOW</code>), produces transparent explanations, and drafts immediate emergency defense steps.
+            </p>
+          </div>
+
+          <div class="arch-detail-card">
+            <div class="arch-icon-wrap" style="background:rgba(52,211,153,0.15); color:var(--emerald-400);">✅</div>
+            <h3 style="margin-bottom:8px; font-size:1.1rem;">6. Final Security Output</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5;">
+              Delivers user-facing security verdicts with clear actionable next steps (e.g. Contact National Cyber Crime Helpline 1930, Freeze Card, Block Sender, Verify via Bank Branch).
+            </p>
+          </div>
+        </div>
+
+        <!-- Technical Stack Summary -->
+        <div class="tech-stack-row" style="margin-top:32px;">
+          <h3 style="font-family:var(--font-display); font-size:1.1rem; margin-bottom:16px;">⚙️ Technical Stack</h3>
+          <div class="tech-badges">
+            <span class="tech-badge">FastAPI (Python)</span>
+            <span class="tech-badge">SQLite / MySQL</span>
+            <span class="tech-badge">Rule-based NLP Agents</span>
+            <span class="tech-badge">Chart.js Visualization</span>
+            <span class="tech-badge">WebSpeech API</span>
+            <span class="tech-badge">LocalStorage Audit Trail</span>
+            <span class="tech-badge">Multi-Modal Analysis</span>
+            <span class="tech-badge">Compound Threat Scoring</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 4: AGENT STUDIO (EXPLORE & TEST INDIVIDUAL AGENTS)
+         ==================================================================== -->
+    <section class="view-section" id="view-agents">
+      <div class="panel-card">
+        <h2 style="font-family:var(--font-display); font-size:1.6rem; margin-bottom:8px;">
+          🤖 Specialist Agent Deep-Dive Studio
+        </h2>
+        <p style="color:var(--text-muted); font-size:0.95rem; margin-bottom:24px;">
+          Inspect the inner logic, detection rules, and heuristics for each of FinGuard's 3 specialist agents.
+        </p>
+
+        <div class="arch-card-grid">
+          <!-- Agent 1 Card -->
+          <div class="arch-detail-card" style="border-top:3px solid var(--emerald-400);">
+            <h3 style="color:var(--emerald-400); margin-bottom:12px;">Agent 1: Communication Intelligence</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">
+              Inspects SMS, emails, social DMs, and WhatsApp chats for deceptive patterns.
+            </p>
+            <ul style="font-size:0.82rem; color:var(--text-main); padding-left:18px; line-height:1.6;">
+              <li><strong>OTP &amp; Credential Theft:</strong> Detects OTP, CVV, PIN, seed phrase harvesting.</li>
+              <li><strong>Urgency Tactics:</strong> "Act now", "Expires today", "Account locked in 10 mins".</li>
+              <li><strong>Impersonation:</strong> SEBI, RBI, CBI, cyber cell, bank branch managers.</li>
+              <li><strong>Unrealistic Yields:</strong> "Guaranteed 100% profit", "Risk-free double money".</li>
+              <li><strong>Advance Fees:</strong> "Withdrawal clearance fee", "Unlock deposit".</li>
+            </ul>
+            <div class="agent-test-box">
+              <div class="agent-test-label">Live Test</div>
+              <textarea class="custom-textarea" id="agent1-test-input" style="min-height:70px;" placeholder="Type a message to test Agent 1..."></textarea>
+              <button type="button" class="tool-btn agent-test-btn" onclick="testAgent(1)">▶ Test Agent 1</button>
+              <div class="agent-test-result" id="agent1-result"></div>
+            </div>
+          </div>
+
+          <!-- Agent 2 Card -->
+          <div class="arch-detail-card" style="border-top:3px solid var(--amber-400);">
+            <h3 style="color:var(--amber-400); margin-bottom:12px;">Agent 2: Manipulation &amp; Intent</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">
+              Evaluates psychological pressure, emotional extortion, and adversary objectives.
+            </p>
+            <ul style="font-size:0.82rem; color:var(--text-main); padding-left:18px; line-height:1.6;">
+              <li><strong>Fear &amp; Intimidation:</strong> Digital arrest warrants, court notice threats, account freezes.</li>
+              <li><strong>Greed &amp; Exclusivity:</strong> Secret wealth opportunities, VIP member access.</li>
+              <li><strong>Isolation / Secrecy:</strong> "Don't tell your family", "Stay on the line".</li>
+              <li><strong>Adversary Goals:</strong> Classifies intent into money extortion, credential theft, or PII harvesting.</li>
+            </ul>
+            <div class="agent-test-box">
+              <div class="agent-test-label">Live Test</div>
+              <textarea class="custom-textarea" id="agent2-test-input" style="min-height:70px;" placeholder="Type a message to test Agent 2..."></textarea>
+              <button type="button" class="tool-btn agent-test-btn" onclick="testAgent(2)">▶ Test Agent 2</button>
+              <div class="agent-test-result" id="agent2-result"></div>
+            </div>
+          </div>
+
+          <!-- Agent 3 Card -->
+          <div class="arch-detail-card" style="border-top:3px solid var(--indigo-400);">
+            <h3 style="color:var(--indigo-400); margin-bottom:12px;">Agent 3: Transaction Risk</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">
+              Analyzes real-time financial telemetry, velocity surges, and atypical transfers.
+            </p>
+            <ul style="font-size:0.82rem; color:var(--text-main); padding-left:18px; line-height:1.6;">
+              <li><strong>High-Value Anomalies:</strong> Transactions exceeding ₹50,000 / ₹1,00,000 safety ceilings.</li>
+              <li><strong>Velocity Bursts:</strong> Rapid consecutive transactions inside a 5-minute rolling window.</li>
+              <li><strong>Repetitive Activity:</strong> Repeated identical amounts indicating automated drain attacks.</li>
+              <li><strong>High-Risk Categories:</strong> Unverified P2P crypto gateways, offshore casinos, unregulated brokers.</li>
+            </ul>
+            <div class="agent-test-box">
+              <div class="agent-test-label">Transaction Quick Test</div>
+              <div style="display:flex; gap:8px; margin-bottom:8px;">
+                <input type="number" id="agent3-amount" class="custom-input" placeholder="Amount ₹" />
+                <input type="text" id="agent3-merchant" class="custom-input" placeholder="Merchant" />
+              </div>
+              <button type="button" class="tool-btn agent-test-btn" onclick="testAgent(3)">▶ Test Agent 3</button>
+              <div class="agent-test-result" id="agent3-result"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 5: SAFETY GUIDE (merged from Agent 1 / Sentinel Ledger)
+         ==================================================================== -->
+    <section class="view-section" id="view-guide">
+      <div class="panel-card">
+        <div style="margin-bottom:28px;">
+          <p style="color:var(--cyan-400); font-size:0.8rem; font-weight:700; text-transform:uppercase; letter-spacing:1px;">Stay one step ahead</p>
+          <h2 style="font-family:var(--font-display); font-size:1.8rem; margin:6px 0;">📋 Investment Fraud Safety Guide</h2>
+          <p style="color:var(--text-muted); font-size:0.95rem;">Investment fraud often feels urgent, personal, and unusually certain. Slow the decision down.</p>
+        </div>
+
+        <!-- Warning signals strip -->
+        <div class="signal-strip">
+          <div><b id="strip-signals">14</b><span>fraud signals checked</span></div>
+          <div><b>4</b><span>evidence types supported</span></div>
+          <div><b>0</b><span>data leaves this device</span></div>
+          <div class="strip-note">Built for a second opinion.<br><strong>Never a substitute for due diligence.</strong></div>
+        </div>
+
+        <div class="guide-grid">
+          <article class="guide-card">
+            <span class="guide-num">01</span>
+            <h3>Verify the Firm</h3>
+            <p>Search your financial regulator's register (SEBI/RBI/IRDAI). Use contact details from the register, never from the message you received.</p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-num">02</span>
+            <h3>Reject Urgency</h3>
+            <p>Legitimate investments do not require same-day deposits, secrecy, or payment to unlock withdrawals. Any time pressure is a red flag.</p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-num">03</span>
+            <h3>Protect Access</h3>
+            <p>Never share seed phrases, one-time codes, remote desktop access (AnyDesk/TeamViewer), or banking credentials with an investment contact.</p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-num">04</span>
+            <h3>Question Guarantees</h3>
+            <p>No investment can guarantee profits. If an offer promises 100%+ returns with zero risk, it is a scam. Reject it immediately.</p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-num">05</span>
+            <h3>Watch for Pay-to-Withdraw</h3>
+            <p>Real platforms never ask you to deposit money to release your existing balance. "Tax fees", "clearance fees", and "unlock deposits" are fraud traps.</p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-num">06</span>
+            <h3>Be Wary of Private Chats</h3>
+            <p>Fraudsters move targets to WhatsApp, Telegram, or Signal to avoid accountability. Official firms use verifiable communication channels.</p>
+          </article>
+        </div>
+
+        <!-- Common Fraud Types -->
+        <div style="margin-top:32px;">
+          <h3 style="font-family:var(--font-display); font-size:1.15rem; margin-bottom:16px;">🚨 Common Fraud Scenarios in India</h3>
+          <div class="fraud-type-list">
+            <div class="fraud-type-item fraud-critical">
+              <div class="fraud-type-icon">📞</div>
+              <div>
+                <strong>Digital Arrest Scam</strong>
+                <p>Fake CBI/Police officers claim your Aadhaar is linked to a crime. Demand "security deposit" to clear your name. Never real — hang up immediately.</p>
+              </div>
+            </div>
+            <div class="fraud-type-item fraud-high">
+              <div class="fraud-type-icon">💹</div>
+              <div>
+                <strong>Fake Investment Platforms</strong>
+                <p>WhatsApp/Telegram groups with "VIP signals", guaranteed crypto returns, or SEBI-verified investment advisors. Always check SEBI registration.</p>
+              </div>
+            </div>
+            <div class="fraud-type-item fraud-high">
+              <div class="fraud-type-icon">🔒</div>
+              <div>
+                <strong>OTP Phishing / KYC Scams</strong>
+                <p>SMS/email claiming account suspension, asking you to click a link and enter your OTP. Banks NEVER ask for OTP over calls or messages.</p>
+              </div>
+            </div>
+            <div class="fraud-type-item fraud-medium">
+              <div class="fraud-type-icon">💰</div>
+              <div>
+                <strong>Advance Fee Fraud</strong>
+                <p>You "won" a lottery or prize, but must pay a fee first to claim it. The fee is the scam — there is no prize.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Emergency contacts -->
+        <div class="emergency-contacts">
+          <h3 style="font-family:var(--font-display); font-size:1.1rem; margin-bottom:12px;">🆘 Emergency Contacts</h3>
+          <div class="contact-grid">
+            <div class="contact-card">
+              <div class="contact-num">1930</div>
+              <div class="contact-label">National Cyber Crime Helpline</div>
+            </div>
+            <div class="contact-card">
+              <div class="contact-num" style="font-size:1rem;">cybercrime.gov.in</div>
+              <div class="contact-label">Online Complaint Portal</div>
+            </div>
+            <div class="contact-card">
+              <div class="contact-num">1800-11-0001</div>
+              <div class="contact-label">RBI Financial Fraud Helpline</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 6: AUDIT SCAN HISTORY
+         ==================================================================== -->
+    <section class="view-section" id="view-history">
+      <div class="panel-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <div>
+            <h2 style="font-family:var(--font-display); font-size:1.6rem;">📜 Threat Audit &amp; Scan History</h2>
+            <p style="color:var(--text-muted); font-size:0.88rem;">Recent security assessments conducted on this workstation.</p>
+          </div>
+          <button type="button" id="btn-clear-history" class="tool-btn" style="flex:none; padding:8px 16px; color:var(--rose-400);">
+            <span>🗑️</span> Clear History
+          </button>
+        </div>
+
+        <div class="history-container" id="history-list-container">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="app-footer">
+      <p>FinGuard Multi-Agent Defense Architecture • Powered by Explainable Threat Orchestration</p>
+      <p style="margin-top:4px; font-size:0.75rem; color:var(--text-dim);">
+        National Cyber Crime Helpline: <strong>1930</strong> • Report online at <strong>cybercrime.gov.in</strong>
+      </p>
+    </footer>
+
+  </div>
+
+  <!-- Single app.js source — no duplicate -->
+  <script src="app.js"></script>
+</body>
+</html>
